@@ -1,4 +1,4 @@
-    * {
+    - * {
         margin: 0;
         padding: 0;
         box-sizing: border-box
@@ -626,7 +626,6 @@
         --card-pad: clamp(5px, .6vw, 9px);
         --card-border: 2px;
         --card-radius: 14px;
-        --frame-grow: 0px;
         --frame-inset: 3.2%;
         --placeholder-radius: 26px;
         --name-size: clamp(9px, 1vw, 14px)
@@ -714,15 +713,6 @@
         align-items: center;
         justify-content: center;
         font-size: clamp(26px, 3.6vw, 52px)
-    }
-
-    .thumb::after {
-        content: "";
-        position: absolute;
-        inset: calc(-1*var(--frame-grow));
-        background: url("https://cdn.jsdelivr.net/gh/ToxicBurstXZ/img@main/window-shine-still.png") center/100% 100% no-repeat;
-        image-rendering: pixelated;
-        pointer-events: none
     }
 
     .name {
