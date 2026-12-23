@@ -14,8 +14,6 @@
 <body>
     <div class="bg-gradient" id="bgGradient"></div>
     <canvas id="waves"></canvas>
-    <canvas id="fx"></canvas>
-    <div id="themeFade"></div>
     <div class="btn-wrap" id="wrap">
         <div class="triangle-frame">
             <button class="triangle-btn" id="startBtn" aria-label="Start OS"></button>
@@ -39,6 +37,7 @@
                 <h2 class="sr-only">Home</h2>
                 <div class="home">
                     <svg class="logo" viewBox="-14 -28 388 358" aria-hidden="true">
+                        <path class="logo-fill" d="M 46.2 20 L 313.8 20 Q 325.8 20 319.92 30.46 L 185.88 268.74 Q 180 279.2 174.12 268.74 L 40.08 30.46 Q 34.2 20 46.2 20 Z" />
                         <path class="logo-ring" fill-rule="evenodd" d="M 15 0 L 345 0 Q 360 0 352.7 13 L 187.3 307 Q 180 320 172.7 307 L 7.3 13 Q 0 0 15 0 Z M 46.2 20 L 313.8 20 Q 325.8 20 319.92 30.46 L 185.88 268.74 Q 180 279.2 174.12 268.74 L 40.08 30.46 Q 34.2 20 46.2 20 Z" />
                         <path class="logo-orbit" />
                         <path class="logo-orbit" />
@@ -89,10 +88,6 @@
             </section>
             <section class="page" id="page-settings">
                 <h2>Settings</h2>
-                <div class="set-section">
-                    <h3>Style &amp; Background</h3>
-                    <div class="swatches" id="setSwatches"></div>
-                </div>
                 <div class="set-section">
                     <h3>Sound</h3>
                     <div class="set-row" style="align-items:center">
