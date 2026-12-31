@@ -3,20 +3,12 @@
 
 // ---------- GAMES ----------
 
-// games.json format:
-// [
-//   {
-//     "name": "Game",
-//     "file": "games/game.html",
-//     "img": "images/game.png"
-//   }
-// ]
-
-const PLACEHOLDER_IMG = 'https://cdn.jsdelivr.net/gh/ToxicBurstXZ/img@main/place-holder.png';
+const PLACEHOLDER_IMG =
+  'https://cdn.jsdelivr.net/gh/ToxicBurstXZ/img@main/place-holder.png';
 
 const GAMES = [];
 
-let gamesState = 'loading'; // loading | ok | failed
+let gamesState = 'loading';
 
 const gameGrid = document.getElementById('gameGrid');
 const gameSearch = document.getElementById('gameSearch');
@@ -110,18 +102,16 @@ function renderGames() {
 
 let openToken = 0;
 
-function openGame(g) {
+async function openGame(g) {
 
   const token = ++openToken;
 
   gameTitle.textContent = g.title;
-
   gameStage.innerHTML = '';
 
   gamesList.hidden = true;
   gamePlayer.hidden = false;
 
-  // Check if a file exists in the JSON entry
   if (!g.src) {
     showError();
     return;
@@ -129,10 +119,63 @@ function openGame(g) {
 
   try {
 
-    // Resolve the file path from games.json
+    // Resolve game URL
     const url = new URL(g.src, document.baseURI);
 
-    // Create game iframe
+    // Download the actual game file
+    const response = await fetch(url.href);
+
+    if (!response.ok) {
+      throw new Error(
+        'Game file could not be downloaded: ' + response.status
+      );
+    }
+
+    // Read HTML source
+    let html = await response.text();
+
+    // Make sure relative game assets use the correct directory
+    if (!/<base\b/i.test(html)) {
+
+      const baseTag =
+        '<base href="' + new URL('.', url).href + '">';
+
+      if (/<head[^>]*>/i.test(html)) {
+
+        html = html.replace(
+          /<head[^>]*>/i,
+          match => match + baseTag
+        );
+
+      } else if (/<html[^>]*>/i.test(html)) {
+
+        html = html.replace(
+          /<html[^>]*>/i,
+          match => match + '<head>' + baseTag + '</head>'
+        );
+
+      } else {
+
+        html =
+          '<!DOCTYPE html>' +
+          '<html>' +
+          '<head>' +
+          '<meta charset="UTF-8">' +
+          baseTag +
+          '</head>' +
+          '<body>' +
+          html +
+          '</body>' +
+          '</html>';
+
+      }
+
+    }
+
+    // Make sure the player hasn't changed
+    if (token !== openToken || gamePlayer.hidden) return;
+
+    // Create iframe
     const iframe = document.createElement('iframe');
 
     iframe.allow = 'fullscreen; autoplay; gamepad';
@@ -143,20 +186,15 @@ function openGame(g) {
 
     iframe.setAttribute('title', g.title);
 
-    // Load the HTML file directly.
-    // The browser interprets HTML, CSS and JavaScript automatically.
-    iframe.src = url.href;
+    // Execute HTML instead of displaying source code
+    iframe.srcdoc = html;
 
-    // Prevent an outdated game from being inserted
-    if (token !== openToken || gamePlayer.hidden) {
-      return;
-    }
-
+    gameStage.innerHTML = '';
     gameStage.appendChild(iframe);
 
   } catch (error) {
 
-    console.error('Failed to load game:', error);
+    console.error('Game loading error:', error);
 
     if (token === openToken) {
       showError();
@@ -188,18 +226,18 @@ function showError() {
 
 function closeGame() {
 
-  // Invalidate the current game session
+  // Cancel any pending game download
   openToken++;
 
-  // Exit fullscreen if active
+  // Exit fullscreen
   if (document.fullscreenElement) {
     document.exitFullscreen().catch(() => {});
   }
 
-  // Remove game iframe
+  // Remove game
   gameStage.innerHTML = '';
 
-  // Return to games list
+  // Return to game list
   gamePlayer.hidden = true;
   gamesList.hidden = false;
 
@@ -213,7 +251,10 @@ gameSearch.addEventListener('input', renderGames);
 
 // ---------- BACK BUTTON ----------
 
-document.getElementById('gameBack').addEventListener('click', closeGame);
+document.getElementById('gameBack').addEventListener(
+  'click',
+  closeGame
+);
 
 
 // ---------- FULLSCREEN ----------
@@ -250,13 +291,13 @@ renderGames();
 
 fetch('games.json')
 
-  .then(r => {
+  .then(response => {
 
-    if (!r.ok) {
+    if (!response.ok) {
       throw new Error('Could not load games.json');
     }
 
-    return r.json();
+    return response.json();
 
   })
 
@@ -290,7 +331,7 @@ fetch('games.json')
 
   .catch(error => {
 
-    console.error('Games loading error:', error);
+    console.error('Games JSON loading error:', error);
 
     gamesState = 'failed';
 
