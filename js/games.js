@@ -17,8 +17,8 @@ function renderGames(){
     const th=document.createElement('div'); th.className='thumb';
     const im=document.createElement('img'); im.alt=g.title;
     let fellBack=false;
-    im.addEventListener('error',()=>{ if(!fellBack){ fellBack=true; im.src=PLACEHOLDER_IMG; } });   // if : picture failed then : swap in the placeholder
-    im.src=g.img||PLACEHOLDER_IMG;
+    im.addEventListener('error',()=>{ if(!fellBack){ fellBack=true; im.src=PLACEHOLDER_IMG; } });   // picture failed: swap in the placeholder
+    im.src=g.img||PLACEHOLDER_IMG;                                                                  // no picture given: placeholder
     th.appendChild(im);
     const nm=document.createElement('div'); nm.className='name'; nm.textContent=g.title;
     b.append(th,nm);
@@ -29,24 +29,35 @@ function renderGames(){
   if(gamesState==='failed'){ em.textContent='Error! Something went wrong...'; em.hidden=false; }
   else { em.textContent='No games found.'; em.hidden=gamesState==='loading'||list.length>0; }
 }
+// Looks at the game's file and says what it is: 'html' | 'notHtml' | 'unreachable' | 'unknown' (couldn't check)
+async function checkGameFile(src){
+  if(location.protocol==='file:') return 'unknown';                       // browsers block these checks from file://
+  const url=new URL(src,location.href);
+  try{
+    const r=await fetch(url);                                             // works on your own site and on sites that allow it (GitHub Pages does)
+    if(!r.ok){ console.warn('Game file not found:',url.href,r.status); return 'unreachable'; }
+    const type=(r.headers.get('content-type')||'').toLowerCase();
+    if(type && !/text\/html|application\/xhtml|text\/plain|octet-stream/.test(type)) return 'notHtml';   // json, javascript, css, images...
+    let head='';
+    if(r.body&&r.body.getReader){                                         // only read the start of the file
+      const reader=r.body.getReader(), dec=new TextDecoder();
+      while(head.length<4000){ const {done,value}=await reader.read(); if(done) break; head+=dec.decode(value,{stream:true}); }
+      reader.cancel();
+    } else head=(await r.text()).slice(0,4000);
+    return /<!doctype\s+html|<\s*(html|head|body|script|canvas|div|style|meta|title)[\s>]/i.test(head) ? 'html' : 'notHtml';
+  }catch(e){
+    if(url.origin===location.origin) return 'unreachable';
+    try{ await fetch(url,{mode:'no-cors'}); return 'unknown'; }catch(e2){ return 'unreachable'; }   // other site won't let us read it: can't check, try anyway
+  }
+}
 let openToken=0;
 async function openGame(g){
   const token=++openToken;
   gameTitle.textContent=g.title; gameStage.innerHTML='';
   gamesList.hidden=true; gamePlayer.hidden=false;
-  let ok=false;
-  if(g.src){
-    try{
-      const url=new URL(g.src,location.href);
-      if(location.protocol==='file:'){ ok=true; }
-      else if(url.origin===location.origin){
-        const r=await fetch(url); ok=r.ok;
-        if(!ok) console.warn('Game file not found:',url.href,r.status);
-      } else { await fetch(url,{mode:'no-cors'}); ok=true; }
-    }catch(e){ ok=false; console.warn('Game could not load:',g.src,e); }
-  }
-  if(token!==openToken||gamePlayer.hidden) return;
-  if(!ok){ showError(); return; }
+  const kind=g.src ? await checkGameFile(g.src) : 'unreachable';
+  if(token!==openToken||gamePlayer.hidden) return;   // user already went back or opened another game
+  if(kind==='notHtml'||kind==='unreachable'){ showError(); return; }   // not a web page: show the default (error) screen
   const f=document.createElement('iframe'); f.src=g.src; f.allow='fullscreen'; f.addEventListener('error',showError);
   gameStage.innerHTML=''; gameStage.appendChild(f);
 }
@@ -73,6 +84,7 @@ fetch('games.json').then(r=>r.ok?r.json():Promise.reject()).then(list=>{
   list.forEach(g=>GAMES.push({title:g.name||g.title,img:g.img,src:g.file||g.src}));
   gamesState='ok'; renderGames();
 }).catch(()=>{
+  // games.json missing or broken: still show buttons (no image, no file) so the layout works
   GAMES.length=0;
   for(let i=1;i<=14;i++) GAMES.push({title:'Game '+i});
   gamesState='ok'; renderGames();
