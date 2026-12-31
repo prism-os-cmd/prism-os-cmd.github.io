@@ -50,16 +50,50 @@ async function checkGameFile(src){
     try{ await fetch(url,{mode:'no-cors'}); return 'unknown'; }catch(e2){ return 'unreachable'; }   // other site won't let us read it: can't check, try anyway
   }
 }
-let openToken=0;
-async function openGame(g){
-  const token=++openToken;
-  gameTitle.textContent=g.title; gameStage.innerHTML='';
-  gamesList.hidden=true; gamePlayer.hidden=false;
-  const kind=g.src ? await checkGameFile(g.src) : 'unreachable';
-  if(token!==openToken||gamePlayer.hidden) return;   // user already went back or opened another game
-  if(kind==='notHtml'||kind==='unreachable'){ showError(); return; }   // not a web page: show the default (error) screen
-  const f=document.createElement('iframe'); f.src=g.src; f.allow='fullscreen'; f.addEventListener('error',showError);
-  gameStage.innerHTML=''; gameStage.appendChild(f);
+
+let openToken = 0;
+
+async function openGame(g) {
+  const token = ++openToken;
+
+  gameTitle.textContent = g.title;
+  gameStage.innerHTML = '';
+
+  gamesList.hidden = true;
+  gamePlayer.hidden = false;
+
+  if (!g.src) {
+    showError();
+    return;
+  }
+
+  try {
+    const url = new URL(g.src, location.href);
+
+    const iframe = document.createElement('iframe');
+
+    iframe.allow = 'fullscreen; autoplay; gamepad';
+    iframe.style.width = '100%';
+    iframe.style.height = '100%';
+    iframe.style.border = 'none';
+
+    iframe.addEventListener('error', () => {
+      if (token === openToken) showError();
+    });
+
+    // Load the HTML file directly.
+    // The browser automatically interprets HTML, CSS and JavaScript.
+    iframe.src = url.href;
+
+    if (token !== openToken || gamePlayer.hidden) return;
+
+    gameStage.innerHTML = '';
+    gameStage.appendChild(iframe);
+
+  } catch (error) {
+    console.error('Failed to load game:', error);
+    if (token === openToken) showError();
+  }
 }
 function showError(){
   gameStage.innerHTML='';
