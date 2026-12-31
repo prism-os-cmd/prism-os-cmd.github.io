@@ -1,6 +1,6 @@
 [
   { "name": "1-date-danger", "file": "/G-Assets/1-date-danger", "img": "Blank" },
-  { "name": "10minutestilldawn", "file": "/G-Assets/10minutestilldawn", "img": "Blank" },
+  { "name": "10 Minutes till Dawn", "file": "https://cdn.jsdelivr.net/gh/prism-os-cmd/SC-Assets@main/games/10minutestilldawn.htm", "img": "Blank" },
   { "name": "2 minute football", "file": "/G-Assets/2 minute football", "img": "Blank" },
   { "name": "2-3-4-player-game", "file": "/G-Assets/2-3-4-player-game", "img": "Blank" },
   { "name": "2doom", "file": "/G-Assets/2doom", "img": "Blank" },
