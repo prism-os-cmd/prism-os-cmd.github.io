@@ -506,6 +506,7 @@ canvas#waves{
   display:flex;
   flex-wrap:wrap;
   justify-content:center;
+  align-items:flex-start;
   align-content:flex-start;
   gap:var(--gap);
   padding:8px 12px 12px;
@@ -542,10 +543,13 @@ canvas#waves{
   gap:var(--card-pad);
   cursor:pointer;
   min-width:0;
+  aspect-ratio:1/1;
   transition:border-color .15s,transform .15s,box-shadow .3s
 }
 
-.game:hover:not(:disabled){
+.game:hover:not(:disabled),
+.game:focus-visible:not(:disabled){
+  aspect-ratio:auto;
   border-color:rgba(90,150,255,.75);
   transform:translateY(-3px);
   box-shadow:0 0 20px rgba(0,91,255,.35)
@@ -566,7 +570,8 @@ canvas#waves{
 .thumb{
   position:relative;
   aspect-ratio:1/1;
-  width:100%
+  width:100%;
+  flex:none
 }
 
 .thumb img{
@@ -589,7 +594,7 @@ canvas#waves{
 }
 
 .name{
-  display:block;
+  display:none;
   width:100%;
   min-width:0;
   font-family:'Orbitron',Arial,sans-serif;
@@ -597,10 +602,14 @@ canvas#waves{
   letter-spacing:.3px;
   line-height:1.25;
   text-align:center;
-  padding-bottom:2px;
-  white-space:nowrap;
-  overflow:hidden;
-  text-overflow:ellipsis
+  white-space:normal;
+  overflow-wrap:anywhere;
+  padding:2px 3px 4px
+}
+
+.game:hover:not(:disabled) .name,
+.game:focus-visible:not(:disabled) .name{
+  display:block
 }
 
 @media(max-width:900px){
