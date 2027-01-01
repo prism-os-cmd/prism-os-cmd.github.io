@@ -1,4 +1,4 @@
-    - * {
+    * {
         margin: 0;
         padding: 0;
         box-sizing: border-box
@@ -718,12 +718,13 @@
     .name {
         font-family: 'Orbitron', Arial, sans-serif;
         font-size: var(--name-size);
-        letter-spacing: .5px;
+        letter-spacing: .3px;
+        line-height: 1.25;
         text-align: center;
         padding-bottom: 2px;
-        white-space: nowrap;
-        overflow: hidden;
-        text-overflow: ellipsis
+        white-space: normal;
+        overflow-wrap: anywhere;
+        text-wrap: balance
     }
 
     @media(max-width:900px) {
