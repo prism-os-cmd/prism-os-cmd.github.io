@@ -544,15 +544,24 @@ canvas#waves{
   cursor:pointer;
   min-width:0;
   aspect-ratio:1/1;
-  transition:border-color .15s,transform .15s,box-shadow .3s
+
+  transition:
+    border-color .4s ease,
+    transform .4s cubic-bezier(.2,.8,.2,1),
+    box-shadow .4s ease,
+    background .4s ease;
 }
 
 .game:hover:not(:disabled),
 .game:focus-visible:not(:disabled){
   aspect-ratio:auto;
-  border-color:rgba(90,150,255,.75);
-  transform:translateY(-3px);
-  box-shadow:0 0 20px rgba(0,91,255,.35)
+  border-color:rgba(90,150,255,.85);
+  transform:translateY(-5px) scale(1.025);
+  box-shadow:
+    0 0 12px rgba(0,91,255,.25),
+    0 0 28px rgba(0,91,255,.3),
+    inset 0 0 12px rgba(0,91,255,.08);
+  background:rgba(8,20,55,.35)
 }
 
 .game:active:not(:disabled){transform:none}
@@ -594,7 +603,7 @@ canvas#waves{
 }
 
 .name{
-  display:none;
+  display:block;
   width:100%;
   min-width:0;
   font-family:'Orbitron',Arial,sans-serif;
@@ -604,12 +613,24 @@ canvas#waves{
   text-align:center;
   white-space:normal;
   overflow-wrap:anywhere;
-  padding:2px 3px 4px
+  padding:2px 3px 4px;
+
+  opacity:0;
+  transform:translateY(-5px);
+  max-height:0;
+  overflow:hidden;
+
+  transition:
+    opacity .35s ease,
+    transform .4s ease,
+    max-height .4s ease;
 }
 
 .game:hover:not(:disabled) .name,
 .game:focus-visible:not(:disabled) .name{
-  display:block
+  opacity:1;
+  transform:translateY(0);
+  max-height:60px;
 }
 
 @media(max-width:900px){
