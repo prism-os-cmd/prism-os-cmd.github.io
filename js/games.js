@@ -1,4 +1,3 @@
-
 /* Games tab: loads games.json, search, player, fullscreen */
 
 // ---------- GAMES ----------
