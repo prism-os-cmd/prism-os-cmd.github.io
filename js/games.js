@@ -1,3 +1,4 @@
+
 /* Games tab: loads games.json, search, player, fullscreen */
 
 // ---------- GAMES ----------
@@ -38,6 +39,7 @@ function renderGames() {
     b.type = 'button';
     b.className = 'game';
     b.disabled = !!g.soon;
+    b.title = g.title;
 
     // Thumbnail
     const th = document.createElement('div');
@@ -67,6 +69,7 @@ function renderGames() {
 
     nm.className = 'name';
     nm.textContent = g.title;
+    nm.title = g.title;
 
     b.append(th, nm);
 
@@ -94,6 +97,102 @@ function renderGames() {
 
   }
 
+  fitTitles();
+
+}
+
+
+// ---------- FIT TITLES ----------
+
+const MIN_TITLE_PX = 9;
+
+function fitTitles() {
+
+  gameGrid.querySelectorAll('.name').forEach(el => {
+
+    el.style.fontSize = '';
+
+    if (!el.clientWidth) return;
+
+    const base = parseFloat(
+      getComputedStyle(el).fontSize
+    );
+
+    let size = base;
+
+    while (
+      el.scrollWidth > el.clientWidth &&
+      size > MIN_TITLE_PX
+    ) {
+
+      size -= 0.25;
+      el.style.fontSize = size + 'px';
+
+    }
+
+  });
+
+}
+
+
+// Re-fit when grid changes size
+let lastGridWidth = 0;
+
+if (window.ResizeObserver) {
+
+  new ResizeObserver(() => {
+
+    const w = gameGrid.clientWidth;
+
+    if (w !== lastGridWidth) {
+      lastGridWidth = w;
+      fitTitles();
+    }
+
+  }).observe(gameGrid);
+
+} else {
+
+  window.addEventListener('resize', fitTitles);
+
+}
+
+// Re-fit when fonts finish loading
+if (document.fonts && document.fonts.ready) {
+  document.fonts.ready.then(fitTitles);
+}
+
+
+// ---------- CHECK GAME FILE ----------
+
+// Checks whether a game file exists without running it.
+// Same-origin files can be checked with HEAD requests.
+// Cross-origin files may be blocked by CORS.
+
+async function checkFile(url) {
+
+  if (location.protocol === 'file:') {
+    return true;
+  }
+
+  try {
+
+    const response = await fetch(url.href, {
+      method: 'HEAD'
+    });
+
+    return response.ok;
+
+  } catch (error) {
+
+    console.warn('Could not check game file:', url.href, error);
+
+    // Cross-origin servers may block HEAD requests.
+    // Let the player perform its own check when opening.
+    return url.origin !== location.origin;
+
+  }
+
 }
 
 
@@ -102,14 +201,15 @@ function renderGames() {
 const HTML_RE =
   /<!doctype\s+html|<\s*(html|head|body|script|canvas|div|style|meta|title)[\s>]/i;
 
-// Looks at the game's link WITHOUT running it.
+
+// Checks the game's link without running it.
 // Returns { kind: 'html' | 'notHtml' | 'unreachable' | 'unknown', text }
-//   "text" is only filled in when the server sends the page as plain text,
-//   so it can be rendered instead of being shown as code.
+
 async function checkGame(url) {
 
-  // Browsers block these checks from file://, so just try to open it
-  if (location.protocol === 'file:') return { kind: 'unknown' };
+  if (location.protocol === 'file:') {
+    return { kind: 'unknown' };
+  }
 
   try {
 
@@ -122,19 +222,18 @@ async function checkGame(url) {
 
     const type = (r.headers.get('content-type') || '').toLowerCase();
 
-    // A normal web page: it will be opened from its real address below,
-    // so it runs exactly like it does on its own (no text reading needed)
     if (/text\/html|application\/xhtml/.test(type)) {
+
       if (r.body && r.body.cancel) r.body.cancel();
+
       return { kind: 'html' };
+
     }
 
-    // JSON, JavaScript, CSS, images... are not games
     if (type && !/text\/plain|octet-stream/.test(type)) {
       return { kind: 'notHtml' };
     }
 
-    // Plain text: only a game if it really contains a web page
     const text = await r.text();
 
     return HTML_RE.test(text.slice(0, 4000))
@@ -143,22 +242,20 @@ async function checkGame(url) {
 
   } catch (e) {
 
-    if (url.origin === location.origin) return { kind: 'unreachable' };
-
-    // Another site that won't let us read it: can't check, so just try to open it
-    try {
-      await fetch(url.href, { mode: 'no-cors' });
-      return { kind: 'unknown' };
-    } catch (e2) {
+    if (url.origin === location.origin) {
       return { kind: 'unreachable' };
     }
+
+    // Cross-origin pages may prevent reading their content.
+    return { kind: 'unknown' };
 
   }
 
 }
 
-// Only used for pages the server sent as plain text:
-// makes the page's own relative files (scripts, images, sounds) use the right folder
+
+// Fix relative links in plain-text HTML responses
+
 function withBase(html, url) {
 
   if (/<base\b/i.test(html)) return html;
@@ -166,17 +263,28 @@ function withBase(html, url) {
   const baseTag = '<base href="' + new URL('.', url).href + '">';
 
   if (/<head[^>]*>/i.test(html)) {
-    return html.replace(/<head[^>]*>/i, m => m + baseTag);
+
+    return html.replace(
+      /<head[^>]*>/i,
+      m => m + baseTag
+    );
+
   }
 
   if (/<html[^>]*>/i.test(html)) {
-    return html.replace(/<html[^>]*>/i, m => m + '<head>' + baseTag + '</head>');
+
+    return html.replace(
+      /<html[^>]*>/i,
+      m => m + '<head>' + baseTag + '</head>'
+    );
+
   }
 
   return '<!DOCTYPE html><html><head><meta charset="UTF-8">' +
     baseTag + '</head><body>' + html + '</body></html>';
 
 }
+
 
 let openToken = 0;
 
@@ -201,7 +309,6 @@ async function openGame(g) {
 
     const res = await checkGame(url);
 
-    // Make sure the player hasn't changed
     if (token !== openToken || gamePlayer.hidden) return;
 
     if (res.kind === 'notHtml' || res.kind === 'unreachable') {
@@ -220,11 +327,13 @@ async function openGame(g) {
     iframe.setAttribute('title', g.title);
 
     if (res.text) {
-      // Server sent the page as plain text: run it instead of showing its code
+
       iframe.srcdoc = withBase(res.text, url);
+
     } else {
-      // Normal page: open the real link, so the game runs as it does on its own
+
       iframe.src = url.href;
+
     }
 
     gameStage.innerHTML = '';
@@ -264,18 +373,16 @@ function showError() {
 
 function closeGame() {
 
-  // Cancel any pending game download
   openToken++;
 
-  // Exit fullscreen
   if (document.fullscreenElement) {
+
     document.exitFullscreen().catch(() => {});
+
   }
 
-  // Remove game
   gameStage.innerHTML = '';
 
-  // Return to game list
   gamePlayer.hidden = true;
   gamesList.hidden = false;
 
@@ -325,49 +432,78 @@ document.getElementById('gameFull').addEventListener('click', () => {
 
 // ---------- LOAD GAMES.JSON ----------
 
-renderGames();
+async function loadGames() {
 
-fetch('games.json')
+  try {
 
-  .then(response => {
+    const response = await fetch('games.json');
 
     if (!response.ok) {
       throw new Error('Could not load games.json');
     }
 
-    return response.json();
-
-  })
-
-  .then(list => {
+    const list = await response.json();
 
     if (!Array.isArray(list)) {
       throw new Error('games.json must contain an array');
     }
 
-    list.forEach(g => {
+    // Check all game files before displaying the menu
+    const checkedGames = await Promise.all(
 
-      GAMES.push({
+      list.map(async g => {
 
-        title: g.name || g.title || 'Untitled Game',
+        const file = String(g.file || g.src || '').trim();
 
-        img: g.img || PLACEHOLDER_IMG,
+        // No filename = don't show the game
+        if (!file) return null;
 
-        src: g.file || g.src || null,
+        let url;
 
-        soon: !!g.soon
+        try {
 
-      });
+          url = new URL(file, document.baseURI);
 
-    });
+        } catch (error) {
+
+          console.warn('Invalid game URL:', file);
+          return null;
+
+        }
+
+        // Missing file = don't show the game
+        const exists = await checkFile(url);
+
+        if (!exists) {
+          console.warn('Game excluded because its file is missing:', file);
+          return null;
+        }
+
+        return {
+
+          title: g.name || g.title || 'Untitled Game',
+
+          img: g.img || PLACEHOLDER_IMG,
+
+          src: file,
+
+          soon: !!g.soon
+
+        };
+
+      })
+
+    );
+
+    GAMES.length = 0;
+
+    GAMES.push(...checkedGames.filter(Boolean));
 
     gamesState = 'ok';
 
     renderGames();
 
-  })
-
-  .catch(error => {
+  } catch (error) {
 
     console.error('Games JSON loading error:', error);
 
@@ -377,4 +513,11 @@ fetch('games.json')
 
     renderGames();
 
-  });
+  }
+
+}
+
+
+// Initial render and loading
+renderGames();
+loadGames();
