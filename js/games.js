@@ -99,6 +99,85 @@ function renderGames() {
 
 // ---------- GAME PLAYER ----------
 
+const HTML_RE =
+  /<!doctype\s+html|<\s*(html|head|body|script|canvas|div|style|meta|title)[\s>]/i;
+
+// Looks at the game's link WITHOUT running it.
+// Returns { kind: 'html' | 'notHtml' | 'unreachable' | 'unknown', text }
+//   "text" is only filled in when the server sends the page as plain text,
+//   so it can be rendered instead of being shown as code.
+async function checkGame(url) {
+
+  // Browsers block these checks from file://, so just try to open it
+  if (location.protocol === 'file:') return { kind: 'unknown' };
+
+  try {
+
+    const r = await fetch(url.href);
+
+    if (!r.ok) {
+      console.warn('Game file not found:', url.href, r.status);
+      return { kind: 'unreachable' };
+    }
+
+    const type = (r.headers.get('content-type') || '').toLowerCase();
+
+    // A normal web page: it will be opened from its real address below,
+    // so it runs exactly like it does on its own (no text reading needed)
+    if (/text\/html|application\/xhtml/.test(type)) {
+      if (r.body && r.body.cancel) r.body.cancel();
+      return { kind: 'html' };
+    }
+
+    // JSON, JavaScript, CSS, images... are not games
+    if (type && !/text\/plain|octet-stream/.test(type)) {
+      return { kind: 'notHtml' };
+    }
+
+    // Plain text: only a game if it really contains a web page
+    const text = await r.text();
+
+    return HTML_RE.test(text.slice(0, 4000))
+      ? { kind: 'html', text }
+      : { kind: 'notHtml' };
+
+  } catch (e) {
+
+    if (url.origin === location.origin) return { kind: 'unreachable' };
+
+    // Another site that won't let us read it: can't check, so just try to open it
+    try {
+      await fetch(url.href, { mode: 'no-cors' });
+      return { kind: 'unknown' };
+    } catch (e2) {
+      return { kind: 'unreachable' };
+    }
+
+  }
+
+}
+
+// Only used for pages the server sent as plain text:
+// makes the page's own relative files (scripts, images, sounds) use the right folder
+function withBase(html, url) {
+
+  if (/<base\b/i.test(html)) return html;
+
+  const baseTag = '<base href="' + new URL('.', url).href + '">';
+
+  if (/<head[^>]*>/i.test(html)) {
+    return html.replace(/<head[^>]*>/i, m => m + baseTag);
+  }
+
+  if (/<html[^>]*>/i.test(html)) {
+    return html.replace(/<html[^>]*>/i, m => m + '<head>' + baseTag + '</head>');
+  }
+
+  return '<!DOCTYPE html><html><head><meta charset="UTF-8">' +
+    baseTag + '</head><body>' + html + '</body></html>';
+
+}
+
 let openToken = 0;
 
 async function openGame(g) {
@@ -118,63 +197,18 @@ async function openGame(g) {
 
   try {
 
-    // Resolve game URL
     const url = new URL(g.src, document.baseURI);
 
-    // Download the actual game file
-    const response = await fetch(url.href);
-
-    if (!response.ok) {
-      throw new Error(
-        'Game file could not be downloaded: ' + response.status
-      );
-    }
-
-    // Read HTML source
-    let html = await response.text();
-
-    // Make sure relative game assets use the correct directory
-    if (!/<base\b/i.test(html)) {
-
-      const baseTag =
-        '<base href="' + new URL('.', url).href + '">';
-
-      if (/<head[^>]*>/i.test(html)) {
-
-        html = html.replace(
-          /<head[^>]*>/i,
-          match => match + baseTag
-        );
-
-      } else if (/<html[^>]*>/i.test(html)) {
-
-        html = html.replace(
-          /<html[^>]*>/i,
-          match => match + '<head>' + baseTag + '</head>'
-        );
-
-      } else {
-
-        html =
-          '<!DOCTYPE html>' +
-          '<html>' +
-          '<head>' +
-          '<meta charset="UTF-8">' +
-          baseTag +
-          '</head>' +
-          '<body>' +
-          html +
-          '</body>' +
-          '</html>';
-
-      }
-
-    }
+    const res = await checkGame(url);
 
     // Make sure the player hasn't changed
     if (token !== openToken || gamePlayer.hidden) return;
 
-    // Create iframe
+    if (res.kind === 'notHtml' || res.kind === 'unreachable') {
+      showError();
+      return;
+    }
+
     const iframe = document.createElement('iframe');
 
     iframe.allow = 'fullscreen; autoplay; gamepad';
@@ -185,8 +219,13 @@ async function openGame(g) {
 
     iframe.setAttribute('title', g.title);
 
-    // Execute HTML instead of displaying source code
-    iframe.srcdoc = html;
+    if (res.text) {
+      // Server sent the page as plain text: run it instead of showing its code
+      iframe.srcdoc = withBase(res.text, url);
+    } else {
+      // Normal page: open the real link, so the game runs as it does on its own
+      iframe.src = url.href;
+    }
 
     gameStage.innerHTML = '';
     gameStage.appendChild(iframe);
