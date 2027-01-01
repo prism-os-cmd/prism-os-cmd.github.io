@@ -8,8 +8,8 @@
   { "name": "Geometry Dash", "file": "/geometry-dash-wasm/", "img": "images/geometry-dash.png" },
   { "name": "Monkey Mart", "file": "/Assets/games/monkey-mart", "img": "images/monkey-mart.png" },
   { "name": "Stickman Hook", "file": "/Assets/games/Stickman-Hook", "img": "images/stickman-hook.png" },
-  { "name": "", "file": "/SC-Assets/games/cuphead.html", "img": "images/cuphead.png" },
-  { "name": "", "file": "/SC-Assets/games/hollow-knight.html", "img": "images/hollow-knight.png" },
-  { "name": "", "file": "/Assets/games/drive-mad", "img": "images/drive-mad.png" },
-  { "name": "", "file": "/Assets/games/recoil", "img": "images/recoil.png" }
+  { "name": "Cuphead", "file": "/SC-Assets/games/cuphead.html", "img": "images/cuphead.png" },
+  { "name": "Hollow Knight", "file": "/SC-Assets/games/hollow-knight.html", "img": "images/hollow-knight.png" },
+  { "name": "Drive Mad", "file": "/Assets/games/drive-mad", "img": "images/drive-mad.png" },
+  { "name": "Recoil", "file": "/Assets/games/recoil", "img": "images/recoil.png" }
 ]
