@@ -23,7 +23,7 @@
   { "name": "crazy cars", "file": "/G-Assets/crazy cars", "img": "Blank" },
   { "name": "doodle jump", "file": "/G-Assets/doodle jump", "img": "Blank" },
   { "name": "dragon drift-hunters", "file": "/G-Assets/dragon drift-hunters", "img": "Blank" },
-  { "name": "Duck Life 6", "file": "/Assets/games/duck-life-space", "img": "images/duck-life-6.png" },
+  { "name": "Duck Life 6", "file": "/Assets/games/duck-life-space/game.html", "img": "images/duck-life-6.png" },
   { "name": "escaperoad2city", "file": "/G-Assets/escaperoad2city", "img": "Blank" },
   { "name": "evade", "file": "/G-Assets/evade", "img": "Blank" },
   { "name": "fall-guys", "file": "/G-Assets/fall-guys", "img": "Blank" },
