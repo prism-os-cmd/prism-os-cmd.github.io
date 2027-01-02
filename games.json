@@ -11,5 +11,12 @@
   { "name": "Cuphead", "file": "/SC-Assets/games/cuphead.html", "img": "images/cuphead.png" },
   { "name": "Hollow Knight", "file": "/SC-Assets/games/hollow-knight.html", "img": "images/hollow-knight.png" },
   { "name": "Drive Mad", "file": "/Assets/games/drive-mad", "img": "images/drive-mad.png" },
-  { "name": "Recoil", "file": "/Assets/games/recoil", "img": "images/recoil.png" }
+  { "name": "Recoil", "file": "/Assets/games/recoil", "img": "images/recoil.png" },
+  { "name": "Cookie Clicker", "file": "/Assets/games/cookie-clicker-old/", "img": "images/cookie-clicker.png" },
+  { "name": "Snow Rider 3D", "file": "/Assets/games/snow-rider/", "img": "images/snow-rider-3d.png" },
+  { "name": "Super Hot", "file": "/Assets/games/superhot/", "img": "images/superhot.png" },
+  { "name": "Gladihopper", "file": "/Assets/games/gladihoppper/", "img": "images/gladihoppper.png" },
+  { "name": "Retro Bowl", "file": "/Assets/games/retro-bowl/", "img": "images/retro-bowl.png" },
+  { "name": "Slope", "file": "/Assets/games/slope/", "img": "images/slope.png" },
+  { "name": "", "file": "", "img": "" }
 ]
